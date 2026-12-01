@@ -47,8 +47,9 @@ static int tempOverlayH(int sc) {
 }
 static const int TEMP_X_DEF = TEMP_PAD;
 // 240 - (7*3 + 2) - 6 = 211
-static volatile bool cfgTemp = true;
+static volatile bool cfgTemp = true, cfgTempBg = true;
 static volatile int cfgTempX = TEMP_X_DEF, cfgTempY = 211, cfgTempS = TEMP_S_DEF;
+static volatile int cfgTempBgA = 55;  // black opacity 0..100, default ~55%
 static String lastSsid = "";          // last successful Wi-Fi (NVS tv/ls)
 static String cfgUrl = "";               // custom stream URL (mode 2)
 static volatile bool reconnectReq = false;
@@ -183,6 +184,53 @@ static const uint8_t FONT5x7[12][7] = {
 static void fbPlot(uint16_t* fb, int x, int y, uint16_t c) {
   if ((unsigned)x < (unsigned)DW && (unsigned)y < (unsigned)DH) fb[y * DW + x] = c;
 }
+// Darken a rounded rectangle by blending toward black (op = 0..255). Inclusive x0..x1, y0..y1.
+// Corner tests use the unclipped box so a plaque flush with the screen still has true quarter-circles.
+// A 1 px antialiased rim keeps the curve visible at small radii (4–6 px).
+static void fbBlendBlackRound(uint16_t* fb, int x0, int y0, int x1, int y1, int rad, int op) {
+  if (op <= 0) return;
+  int ox0 = x0, oy0 = y0, ox1 = x1, oy1 = y1;
+  if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
+  if (x1 >= DW) x1 = DW - 1; if (y1 >= DH) y1 = DH - 1;
+  if (x0 > x1 || y0 > y1) return;
+  int w = ox1 - ox0 + 1, h = oy1 - oy0 + 1;
+  if (rad < 0) rad = 0;
+  if (rad * 2 > w) rad = w / 2;
+  if (rad * 2 > h) rad = h / 2;
+  int r2 = rad * rad;
+  int rOut2 = (rad + 1) * (rad + 1);
+  int rBand = rOut2 - r2; if (rBand < 1) rBand = 1;
+  for (int y = y0; y <= y1; y++) {
+    uint16_t* row = fb + y * DW;
+    for (int x = x0; x <= x1; x++) {
+      int xl = x - ox0, yt = y - oy0, xr = ox1 - x, yb = oy1 - y;
+      int thisOp = op;
+      if (xl < rad && yt < rad) {
+        int d2 = (rad - xl) * (rad - xl) + (rad - yt) * (rad - yt);
+        if (d2 > rOut2) continue;
+        if (d2 > r2) thisOp = op * (rOut2 - d2) / rBand;
+      } else if (xr < rad && yt < rad) {
+        int d2 = (rad - xr) * (rad - xr) + (rad - yt) * (rad - yt);
+        if (d2 > rOut2) continue;
+        if (d2 > r2) thisOp = op * (rOut2 - d2) / rBand;
+      } else if (xl < rad && yb < rad) {
+        int d2 = (rad - xl) * (rad - xl) + (rad - yb) * (rad - yb);
+        if (d2 > rOut2) continue;
+        if (d2 > r2) thisOp = op * (rOut2 - d2) / rBand;
+      } else if (xr < rad && yb < rad) {
+        int d2 = (rad - xr) * (rad - xr) + (rad - yb) * (rad - yb);
+        if (d2 > rOut2) continue;
+        if (d2 > r2) thisOp = op * (rOut2 - d2) / rBand;
+      }
+      int keep = 255 - thisOp;
+      uint16_t b = row[x];
+      int r = ((b >> 11) * keep) / 255;
+      int g = (((b >> 5) & 63) * keep) / 255;
+      int bl = ((b & 31) * keep) / 255;
+      row[x] = (uint16_t)((r << 11) | (g << 5) | bl);
+    }
+  }
+}
 static void fbGlyph(uint16_t* fb, int x, int y, int gi, int sc, uint16_t fg, uint16_t ol) {
   if (gi < 0 || gi > 11) return;
   for (int pass = 0; pass < 2; pass++) {
@@ -220,18 +268,39 @@ void drawTemp(uint16_t* fb) {
   if (!cfgTemp || !tempHave) return;
   int sc = cfgTempS; if (sc < 2) sc = 2; if (sc > 8) sc = 8;
   const int gap = sc >= 4 ? 3 : 2;
+  const int ol = sc >= 4 ? 2 : 1;
   int t = tempTenths; bool neg = t < 0; if (neg) t = -t;
   char buf[10];
   snprintf(buf, sizeof buf, "%s%d,%d", neg ? "-" : "", t / 10, t % 10);  // «-3,4»
   int n = strlen(buf);
   int x = cfgTempX, y = cfgTempY;
   if (x < 0) x = 0; if (y < 0) y = 0;
+  int step = 5 * sc + gap;
+  int r = sc + 1;
+  int degX = x + n * step + 2;
+  int x0 = x - ol, y0 = y - ol;
+  int x1 = (n ? x + (n - 1) * step + 5 * sc : x) + ol;
+  int y1 = y + 7 * sc + ol;
+  int degR = degX + 2 * r + 1 + ol;
+  int degT = y - 1 - ol;
+  int degB = y + 2 * r + 1 + ol;
+  if (degR > x1) x1 = degR;
+  if (degT < y0) y0 = degT;
+  if (degB > y1) y1 = degB;
+  if (cfgTempBg) {
+    int op = cfgTempBgA; if (op < 0) op = 0; if (op > 100) op = 100;
+    int pad = sc + 2;
+    int rad = 2 + sc;                 // sc=2→4, 3→5, 4→6; grows with text size
+    if (rad < 4) rad = 4;
+    fbBlendBlackRound(fb, x0 - pad, y0 - pad, x1 + pad, y1 + pad, rad, op * 255 / 100);
+  }
+  int cx = x;
   for (int i = 0; i < n; i++) {
     int gi = (buf[i] == '-') ? 10 : (buf[i] == ',') ? 11 : (buf[i] >= '0' && buf[i] <= '9') ? buf[i] - '0' : -1;
-    fbGlyph(fb, x, y, gi, sc, 0xFFFF, 0x0000);
-    x += 5 * sc + gap;
+    fbGlyph(fb, cx, y, gi, sc, 0xFFFF, 0x0000);
+    cx += step;
   }
-  fbDegree(fb, x + 2, y, sc, 0xFFFF, 0x0000);
+  fbDegree(fb, cx + 2, y, sc, 0xFFFF, 0x0000);
 }
 
 static bool parseFloatAfter(const String& s, int i, float& out) {
@@ -419,6 +488,7 @@ void loadCfg() {
   cfgTemp = prefs.getBool("tp", true);
   int yDef = DH - tempOverlayH(TEMP_S_DEF) - TEMP_PAD; if (yDef < 0) yDef = 0;
   cfgTempX = prefs.getInt("tx", TEMP_X_DEF); cfgTempY = prefs.getInt("ty", yDef); cfgTempS = prefs.getInt("ts", TEMP_S_DEF);
+  cfgTempBg = prefs.getBool("tb", true); cfgTempBgA = prefs.getInt("ta", 55);
   int tmv = prefs.getInt("tmv", 0); int vmv = prefs.getInt("vmv", 0);
   cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); lastSsid = prefs.getString("ls", ""); cfgVolume = prefs.getInt("vol", 50); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
   prefs.end();
@@ -445,6 +515,7 @@ void saveCfg() {
   prefs.putBool("fx", fxOn); prefs.putInt("snow", cfgSnow); prefs.putInt("band", cfgBand);
   prefs.putBool("scan", cfgScan); prefs.putBool("logo", cfgLogo); prefs.putInt("lx", cfgLogoX); prefs.putInt("ly", cfgLogoY);
   prefs.putBool("tp", cfgTemp); prefs.putInt("tx", cfgTempX); prefs.putInt("ty", cfgTempY); prefs.putInt("ts", cfgTempS); prefs.putInt("tmv", 2);
+  prefs.putBool("tb", cfgTempBg); prefs.putInt("ta", cfgTempBgA);
   prefs.putInt("tgt", cfgTargetS); prefs.putInt("um", cfgUrlMode); prefs.putString("url", cfgUrl); prefs.putInt("vol", cfgVolume); prefs.putBool("mute", cfgMute); prefs.putBool("hiss", cfgHiss); prefs.putInt("avo", cfgAvOff); prefs.putInt("hv", cfgHissVol); prefs.putInt("vmv", 1);
   prefs.end();
 }
@@ -624,7 +695,7 @@ void uiTask(void*) {
   ui.on("/api/config", HTTP_GET, []() {
     String j = "{\"fx\":" + String(fxOn) + ",\"snow\":" + cfgSnow + ",\"band\":" + cfgBand + ",\"scan\":" + String(cfgScan) + ",\"logo\":" + String(cfgLogo) +
       ",\"lx\":" + cfgLogoX + ",\"ly\":" + cfgLogoY + ",\"tgt\":" + cfgTargetS + ",\"um\":" + cfgUrlMode + ",\"url\":\"" + jsonEsc(cfgUrl) + "\",\"vol\":" + cfgVolume + ",\"mute\":" + String(cfgMute) + ",\"hiss\":" + String(cfgHiss) + ",\"avo\":" + cfgAvOff + ",\"hv\":" + cfgHissVol +
-      ",\"tp\":" + String(cfgTemp) + ",\"tx\":" + cfgTempX + ",\"ty\":" + cfgTempY + ",\"ts\":" + cfgTempS + ",\"nets\":[";
+      ",\"tp\":" + String(cfgTemp) + ",\"tx\":" + cfgTempX + ",\"ty\":" + cfgTempY + ",\"ts\":" + cfgTempS + ",\"tb\":" + String(cfgTempBg) + ",\"ta\":" + cfgTempBgA + ",\"nets\":[";
     for (int i = 0; i < netN; i++) { if (i) j += ","; j += "\"" + jsonEsc(netS[i]) + "\""; }
     ui.send(200, "application/json", j + "]}");
   });
@@ -635,6 +706,7 @@ void uiTask(void*) {
     cfgLogo = gi("logo", cfgLogo, 0, 1); cfgLogoX = gi("lx", cfgLogoX, 0, DW - LOGO_W); cfgLogoY = gi("ly", cfgLogoY, 0, DH - LOGO_H);
     cfgTemp = gi("tp", cfgTemp, 0, 1); cfgTempS = gi("ts", cfgTempS, 2, 8);
     cfgTempX = gi("tx", cfgTempX, 0, DW - 8); cfgTempY = gi("ty", cfgTempY, 0, DH - 8);
+    cfgTempBg = gi("tb", cfgTempBg, 0, 1); cfgTempBgA = gi("ta", cfgTempBgA, 0, 100);
     cfgTargetS = gi("tgt", cfgTargetS, 3, 9); cfgUrlMode = gi("um", cfgUrlMode, 0, 2); cfgVolume = gi("vol", cfgVolume, 0, 100); cfgMute = gi("mute", cfgMute, 0, 1); cfgHiss = gi("hiss", cfgHiss, 0, 1); cfgAvOff = gi("avo", cfgAvOff, -2000, 2000); cfgHissVol = gi("hv", cfgHissVol, 0, 100);
     if (ui.hasArg("url")) { cfgUrl = ui.arg("url"); cfgUrl.trim(); }
     saveCfg();
