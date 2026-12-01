@@ -21,8 +21,8 @@
   Note: ST7789V3 240x280 has a 20-px row offset; TFT_eSPI handles it when TFT_HEIGHT=280.
 
   External: set USE_EXTERNAL 1 (add ?key=... also to metr.mp3). Limits: 10 clients total, 2 per IP.
-  Audio: http://<relay-host>:8090/metr.mp3 (48 kbps mono) ->
-  libhelix MP3 decoder (ESP8266Audio) -> I2S -> MAX98357A: BCLK=GPIO4, LRC=GPIO5, DIN=GPIO6, run on core 0.
+  Audio (optional, step 2): http://<relay-host>:8090/metr.mp3 (48 kbps mono) ->
+  ESP32-audioI2S library -> MAX98357A: BCLK=GPIO4, LRC=GPIO5, DIN=GPIO6, run on core 0.
 */
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -39,6 +39,16 @@
 // ---- runtime settings (NVS "tv", editable at http://minitv.local) ----
 static volatile int cfgLogoX = 226, cfgLogoY = 24, cfgSnow = 3, cfgBand = 4, cfgTargetS = 7, cfgUrlMode = 1, cfgVolume = 70;
 static volatile bool cfgScan = true, cfgLogo = true;
+static const int TEMP_PAD = 6, TEMP_S_DEF = 3;  // half of the earlier scale 5, bottom-left
+static int tempOverlayH(int sc) {
+  if (sc < 2) sc = 2; if (sc > 8) sc = 8;
+  int o = sc >= 4 ? 2 : 1;
+  return 7 * sc + 2 * o;
+}
+static const int TEMP_X_DEF = TEMP_PAD;
+// 240 - (7*3 + 2) - 6 = 211
+static volatile bool cfgTemp = true;
+static volatile int cfgTempX = TEMP_X_DEF, cfgTempY = 211, cfgTempS = TEMP_S_DEF;
 static String lastSsid = "";          // last successful Wi-Fi (NVS tv/ls)
 static String cfgUrl = "";               // custom stream URL (mode 2)
 static volatile bool reconnectReq = false;
@@ -153,10 +163,10 @@ void drawLogo(uint16_t* fb) {
 
 static volatile bool clearReq = false;
 static volatile bool tempHave = false;
-static volatile int tempDeg = 0;          // rounded air temperature, C
+static volatile int tempTenths = 0;       // air temperature in tenths of a degree C (e.g. -12 = -1.2)
 
-// 5x7 glyphs, bits 4..0 = columns left->right. indices 0-9, 10='-'
-static const uint8_t FONT5x7[11][7] = {
+// 5x7 glyphs, bits 4..0 = columns left->right. indices 0-9, 10='-', 11=','
+static const uint8_t FONT5x7[12][7] = {
   {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, // 0
   {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, // 1
   {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, // 2
@@ -168,12 +178,13 @@ static const uint8_t FONT5x7[11][7] = {
   {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, // 8
   {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, // 9
   {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, // -
+  {0x00,0x00,0x00,0x00,0x04,0x04,0x08}, // ,
 };
 static void fbPlot(uint16_t* fb, int x, int y, uint16_t c) {
   if ((unsigned)x < (unsigned)DW && (unsigned)y < (unsigned)DH) fb[y * DW + x] = c;
 }
 static void fbGlyph(uint16_t* fb, int x, int y, int gi, int sc, uint16_t fg, uint16_t ol) {
-  if (gi < 0 || gi > 10) return;
+  if (gi < 0 || gi > 11) return;
   for (int pass = 0; pass < 2; pass++) {
     uint16_t col = pass ? fg : ol;
     for (int row = 0; row < 7; row++) {
@@ -182,7 +193,7 @@ static void fbGlyph(uint16_t* fb, int x, int y, int gi, int sc, uint16_t fg, uin
         for (int dy = 0; dy < sc; dy++) for (int dx = 0; dx < sc; dx++) {
           int px = x + colb * sc + dx, py = y + row * sc + dy;
           if (pass) fbPlot(fb, px, py, col);
-          else { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) fbPlot(fb, px + ox, py + oy, col); }
+          else { int o = sc >= 4 ? 2 : 1; for (int oy = -o; oy <= o; oy++) for (int ox = -o; ox <= o; ox++) fbPlot(fb, px + ox, py + oy, col); }
         }
       }
     }
@@ -200,45 +211,37 @@ static void fbDegree(uint16_t* fb, int x, int y, int sc, uint16_t fg, uint16_t o
         int r2 = r * r, rin = (r - (sc > 2 ? 2 : 1));
         if (d2 <= r2 + r && d2 >= rin * rin) {
           if (pass) fbPlot(fb, px, py, col);
-          else { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) fbPlot(fb, px + ox, py + oy, col); }
+          else { int o = sc >= 4 ? 2 : 1; for (int oy = -o; oy <= o; oy++) for (int ox = -o; ox <= o; ox++) fbPlot(fb, px + ox, py + oy, col); }
         }
       }
   }
 }
 void drawTemp(uint16_t* fb) {
-  if (!tempHave) return;
-  const int sc = 3, pad = 6;
-  char buf[8];
-  int v = tempDeg;
-  snprintf(buf, sizeof buf, "%d", v);
+  if (!cfgTemp || !tempHave) return;
+  int sc = cfgTempS; if (sc < 2) sc = 2; if (sc > 8) sc = 8;
+  const int gap = sc >= 4 ? 3 : 2;
+  int t = tempTenths; bool neg = t < 0; if (neg) t = -t;
+  char buf[10];
+  snprintf(buf, sizeof buf, "%s%d,%d", neg ? "-" : "", t / 10, t % 10);  // «-3,4»
   int n = strlen(buf);
-  int x = pad, y = pad;
+  int x = cfgTempX, y = cfgTempY;
+  if (x < 0) x = 0; if (y < 0) y = 0;
   for (int i = 0; i < n; i++) {
-    int gi = (buf[i] == '-') ? 10 : (buf[i] >= '0' && buf[i] <= '9') ? buf[i] - '0' : -1;
+    int gi = (buf[i] == '-') ? 10 : (buf[i] == ',') ? 11 : (buf[i] >= '0' && buf[i] <= '9') ? buf[i] - '0' : -1;
     fbGlyph(fb, x, y, gi, sc, 0xFFFF, 0x0000);
-    x += 5 * sc + 2;
+    x += 5 * sc + gap;
   }
-  fbDegree(fb, x + 1, y, sc, 0xFFFF, 0x0000);
+  fbDegree(fb, x + 2, y, sc, 0xFFFF, 0x0000);
 }
 
-static String urlNoQuery(const String& u) {
-  int q = u.indexOf('?');
-  return q < 0 ? u : u.substring(0, q) + "?…";
-}
-static String tempRelayUrl() {
-  String u = streamUrl();
-  int q = u.indexOf('?');
-  String base = q >= 0 ? u.substring(0, q) : u;
-  String qs = q >= 0 ? u.substring(q) : "";
-  int slash = base.lastIndexOf('/');
-  if (slash > (int)strlen("http://x")) base = base.substring(0, slash + 1) + "temp";
-  else base += "/temp";
-  return base + qs;
-}
 static bool parseFloatAfter(const String& s, int i, float& out) {
-  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '>' || s[i] == ':' || s[i] == '"' || s[i] == '\t')) i++;
+  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '>' || s[i] == ':' || s[i] == '"' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r')) i++;
   String num;
-  if (i < (int)s.length() && (s[i] == '-' || s[i] == '+')) num += s[i++];
+  if (i < (int)s.length() && (s[i] == '-' || s[i] == '+' || (uint8_t)s[i] == 0xE2)) {
+    // ASCII +/- or UTF-8 minus U+2212 (e2 88 92)
+    if ((uint8_t)s[i] == 0xE2) { i += 3; num += '-'; }
+    else num += s[i++];
+  }
   bool any = false, dot = false;
   while (i < (int)s.length()) {
     char c = s[i];
@@ -250,74 +253,71 @@ static bool parseFloatAfter(const String& s, int i, float& out) {
   out = num.toFloat();
   return out >= -80 && out <= 80;
 }
-static bool parseTempJson(const String& s, float& out) {
-  int i = s.indexOf("\"t\"");
-  if (i < 0) return false;
-  i = s.indexOf(':', i);
-  if (i < 0) return false;
-  return parseFloatAfter(s, i + 1, out);
-}
+// Do not search bare "w-temp": it matches CSS (.w-temp { ... }) first, then the next '>' is </style>.
 static bool parseTempWidget(const String& s, float& out) {
-  int i = s.indexOf("w-temp");
-  if (i < 0) i = s.indexOf("main-temp");
+  const char* keys[] = { "w-temp\">", "w-temp'>", "main-temp\">", "main-temp'>", "class=\"w-temp\"", "class='w-temp'", NULL };
+  int i = -1;
+  for (int k = 0; keys[k] && i < 0; k++) i = s.indexOf(keys[k]);
   if (i < 0) return false;
   i = s.indexOf('>', i);
   if (i < 0) return false;
   return parseFloatAfter(s, i + 1, out);
 }
-static bool httpGetBody(const String& url, String& body) {
+static const char* TEMP_URL = "https://metr12.ru/pogoda/widget.html";
+static bool httpGetHttps(const char* url, String& body) {
   HTTPClient http;
   http.setConnectTimeout(4000);
   http.setTimeout(8000);
-  int code = 0;
-  Serial.printf("temp GET %s ...\n", urlNoQuery(url).c_str());
-  if (url.startsWith("https://")) {
-    WiFiClientSecure cli;
-    cli.setInsecure();
-    cli.setTimeout(8);
-    cli.setHandshakeTimeout(8);
-    if (!http.begin(cli, url)) { Serial.println("temp begin failed"); return false; }
-    code = http.GET();
-    if (code == 200) body = http.getString();
-    http.end();
+  http.useHTTP10(true);                 // avoid Transfer-Encoding: chunked (nginx)
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.setUserAgent("MiniTV/1.0");
+  Serial.printf("temp GET %s ...\n", url);
+  WiFiClientSecure cli;
+  cli.setInsecure();                    // no CA bundle; widget is public
+  cli.setTimeout(8);
+  cli.setHandshakeTimeout(8);
+  if (!http.begin(cli, url)) { Serial.println("temp begin failed"); return false; }
+  int code = http.GET();
+  if (code == 200) {
+    int len = http.getSize();
+    body = http.getString();
+    if (!body.length() && http.getStreamPtr()) {
+      WiFiClient* st = http.getStreamPtr();
+      uint32_t t0 = millis();
+      while (millis() - t0 < 4000 && body.length() < 8192) {
+        if (st->available()) { body += (char)st->read(); t0 = millis(); }
+        else if (!st->connected()) break;
+        else delay(1);
+      }
+    }
+    Serial.printf("temp GET %s -> %d, %d bytes (hdr %d)\n", url, code, body.length(), len);
   } else {
-    if (!http.begin(url)) { Serial.println("temp begin failed"); return false; }
-    code = http.GET();
-    if (code == 200) body = http.getString();
-    http.end();
+    Serial.printf("temp GET %s -> %d\n", url, code);
   }
-  if (code != 200) {
-    Serial.printf("temp GET %s -> %d\n", urlNoQuery(url).c_str(), code);
-    return false;
-  }
-  return true;
+  http.end();
+  return code == 200 && body.length() > 0;
 }
 static bool fetchTempOnce() {
   if (WiFi.status() != WL_CONNECTED) return false;
   String body;
   float t = 0;
-  String src;
-  String relay = tempRelayUrl();
-  if (httpGetBody(relay, body) && parseTempJson(body, t)) src = "relay";
-  else {
-    Serial.println("temp relay miss, try metr12 widget");
-    body = "";
-    if (!httpGetBody("https://metr12.ru/pogoda/widget.html", body) || !parseTempWidget(body, t)) {
-      Serial.println("temp fetch failed");
-      return false;
-    }
-    src = "metr12-widget";
+  if (!httpGetHttps(TEMP_URL, body) || !parseTempWidget(body, t)) {
+    Serial.printf("temp fetch failed (len %d)\n", body.length());
+    return false;
   }
-  int deg = (int)(t < 0 ? t - 0.5f : t + 0.5f);
-  tempDeg = deg;
+  int tenths = (int)(t * 10.0f + (t < 0 ? -0.5f : 0.5f));
+  tempTenths = tenths;
   tempHave = true;
-  Serial.printf("temp %+.1f C -> %d° (src %s)\n", t, deg, src.c_str());
+  int a = tenths < 0 ? -tenths : tenths;
+  Serial.printf("temp %+.1f C -> %s%d,%d° (metr12 widget)\n", t, tenths < 0 ? "-" : "", a / 10, a % 10);
   return true;
 }
 void tempTask(void*) {
+  delay(1500);                          // let stream/audio start first; do not block setup()
   for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(10 * 60 * 1000));   // never more often, even on failure (HTTPS must not hammer Wi-Fi)
-    if (WiFi.status() == WL_CONNECTED) fetchTempOnce();
+    bool ok = false;
+    if (WiFi.status() == WL_CONNECTED) ok = fetchTempOnce();
+    vTaskDelay(pdMS_TO_TICKS(ok ? 10 * 60 * 1000 : 90 * 1000));  // 10 min ok, 1.5 min on failure
   }
 }
 
@@ -410,18 +410,30 @@ void saveNet(const String& ss, const String& pw) {
   prefs.end();
   for (int i = 0; i < n; i++) { netS[i] = S[i]; netP[i] = P[i]; } netN = n;
 }
+void saveCfg();
 void loadCfg() {
   prefs.begin("tv", true);
   fxOn = prefs.getBool("fx", true); cfgSnow = prefs.getInt("snow", 3); cfgBand = prefs.getInt("band", 4);
   cfgScan = prefs.getBool("scan", true); cfgLogo = prefs.getBool("logo", true);
   cfgLogoX = prefs.getInt("lx", 226); cfgLogoY = prefs.getInt("ly", 24); cfgTargetS = prefs.getInt("tgt", 7);
+  cfgTemp = prefs.getBool("tp", true);
+  int yDef = DH - tempOverlayH(TEMP_S_DEF) - TEMP_PAD; if (yDef < 0) yDef = 0;
+  cfgTempX = prefs.getInt("tx", TEMP_X_DEF); cfgTempY = prefs.getInt("ty", yDef); cfgTempS = prefs.getInt("ts", TEMP_S_DEF);
+  int tmv = prefs.getInt("tmv", 0);
   cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); lastSsid = prefs.getString("ls", ""); cfgVolume = prefs.getInt("vol", 70); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
   prefs.end();
+  // tmv<2: older firmware stored top-left + scale 5; move to bottom-left, half size, and write NVS
+  if (tmv < 2) {
+    cfgTempX = TEMP_X_DEF; cfgTempY = yDef; cfgTempS = TEMP_S_DEF;
+    saveCfg();
+    Serial.printf("temp overlay default -> x=%d y=%d sc=%d (saved NVS)\n", cfgTempX, cfgTempY, cfgTempS);
+  }
 }
 void saveCfg() {
   prefs.begin("tv", false);
   prefs.putBool("fx", fxOn); prefs.putInt("snow", cfgSnow); prefs.putInt("band", cfgBand);
   prefs.putBool("scan", cfgScan); prefs.putBool("logo", cfgLogo); prefs.putInt("lx", cfgLogoX); prefs.putInt("ly", cfgLogoY);
+  prefs.putBool("tp", cfgTemp); prefs.putInt("tx", cfgTempX); prefs.putInt("ty", cfgTempY); prefs.putInt("ts", cfgTempS); prefs.putInt("tmv", 2);
   prefs.putInt("tgt", cfgTargetS); prefs.putInt("um", cfgUrlMode); prefs.putString("url", cfgUrl); prefs.putInt("vol", cfgVolume); prefs.putBool("mute", cfgMute); prefs.putBool("hiss", cfgHiss); prefs.putInt("avo", cfgAvOff); prefs.putInt("hv", cfgHissVol);
   prefs.end();
 }
@@ -600,7 +612,8 @@ void uiTask(void*) {
   });
   ui.on("/api/config", HTTP_GET, []() {
     String j = "{\"fx\":" + String(fxOn) + ",\"snow\":" + cfgSnow + ",\"band\":" + cfgBand + ",\"scan\":" + String(cfgScan) + ",\"logo\":" + String(cfgLogo) +
-      ",\"lx\":" + cfgLogoX + ",\"ly\":" + cfgLogoY + ",\"tgt\":" + cfgTargetS + ",\"um\":" + cfgUrlMode + ",\"url\":\"" + jsonEsc(cfgUrl) + "\",\"vol\":" + cfgVolume + ",\"mute\":" + String(cfgMute) + ",\"hiss\":" + String(cfgHiss) + ",\"avo\":" + cfgAvOff + ",\"hv\":" + cfgHissVol + ",\"nets\":[";
+      ",\"lx\":" + cfgLogoX + ",\"ly\":" + cfgLogoY + ",\"tgt\":" + cfgTargetS + ",\"um\":" + cfgUrlMode + ",\"url\":\"" + jsonEsc(cfgUrl) + "\",\"vol\":" + cfgVolume + ",\"mute\":" + String(cfgMute) + ",\"hiss\":" + String(cfgHiss) + ",\"avo\":" + cfgAvOff + ",\"hv\":" + cfgHissVol +
+      ",\"tp\":" + String(cfgTemp) + ",\"tx\":" + cfgTempX + ",\"ty\":" + cfgTempY + ",\"ts\":" + cfgTempS + ",\"nets\":[";
     for (int i = 0; i < netN; i++) { if (i) j += ","; j += "\"" + jsonEsc(netS[i]) + "\""; }
     ui.send(200, "application/json", j + "]}");
   });
@@ -609,6 +622,8 @@ void uiTask(void*) {
     String oldUrl = streamUrl();
     fxOn = gi("fx", fxOn, 0, 1); cfgSnow = gi("snow", cfgSnow, 0, 10); cfgBand = gi("band", cfgBand, 0, 16); cfgScan = gi("scan", cfgScan, 0, 1);
     cfgLogo = gi("logo", cfgLogo, 0, 1); cfgLogoX = gi("lx", cfgLogoX, 0, DW - LOGO_W); cfgLogoY = gi("ly", cfgLogoY, 0, DH - LOGO_H);
+    cfgTemp = gi("tp", cfgTemp, 0, 1); cfgTempS = gi("ts", cfgTempS, 2, 8);
+    cfgTempX = gi("tx", cfgTempX, 0, DW - 8); cfgTempY = gi("ty", cfgTempY, 0, DH - 8);
     cfgTargetS = gi("tgt", cfgTargetS, 3, 9); cfgUrlMode = gi("um", cfgUrlMode, 0, 2); cfgVolume = gi("vol", cfgVolume, 0, 100); cfgMute = gi("mute", cfgMute, 0, 1); cfgHiss = gi("hiss", cfgHiss, 0, 1); cfgAvOff = gi("avo", cfgAvOff, -2000, 2000); cfgHissVol = gi("hv", cfgHissVol, 0, 100);
     if (ui.hasArg("url")) { cfgUrl = ui.arg("url"); cfgUrl.trim(); }
     saveCfg();
@@ -645,7 +660,6 @@ void setup() {
   Serial.printf("WiFi OK '%s', IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
   rememberSsid();
   splashSmall("IP " + WiFi.localIP().toString(), 178);
-  fetchTempOnce();
   delay(400);
   splashStatus(T_LOAD);
   splashSmall(WiFi.localIP().toString() + "   minitv.local", 178);
@@ -668,7 +682,7 @@ void setup() {
   if (MDNS.begin("minitv")) MDNS.addService("http", "tcp", 80);
   audioBegin();
   xTaskCreatePinnedToCore(uiTask, "ui", 8192, NULL, 1, NULL, 0);      // web UI, lowest priority, core 0
-  xTaskCreatePinnedToCore(tempTask, "temp", 32768, NULL, 1, NULL, 0); // weather, 7 min, core 0
+  xTaskCreatePinnedToCore(tempTask, "temp", 32768, NULL, 1, NULL, 0); // weather, core 0, after stream starts
 }
 
 void netOnce() {

@@ -17,6 +17,11 @@ table{width:100%;font-size:14px}td{padding:3px 0}.v{text-align:right;font-weight
 <div class="c"><h2>Логотип</h2><label>Показывать <input type="checkbox" id="logo"></label>
 <label>X <input type="range" id="lx" min="0" max="244"><span id="lx_v"></span></label>
 <label>Y <input type="range" id="ly" min="0" max="204"><span id="ly_v"></span></label></div>
+<div class="c"><h2>Температура</h2><label>Показывать <input type="checkbox" id="tp"></label>
+<label>X <input type="range" id="tx" min="0" max="272"><span id="tx_v"></span></label>
+<label>Y <input type="range" id="ty" min="0" max="232"><span id="ty_v"></span></label>
+<label>Размер <input type="range" id="ts" min="2" max="8"><span id="ts_v"></span></label>
+<small>С metr12.ru, обновление раз в 10 минут. Значение с одним знаком после запятой.</small></div>
 <div class="c"><h2>Видео</h2><label>Буфер, с <input type="range" id="tgt" min="3" max="9"><span id="tgt_v"></span></label>
 <label>Источник <select id="um"><option value="0">Локальная сеть</option><option value="1">Внешний адрес</option><option value="2">Свой URL</option></select></label>
 <input type="text" id="url" placeholder="http://.../stream.mjpg"><small>Смена источника переподключает поток без перезагрузки.</small></div>
@@ -25,7 +30,7 @@ table{width:100%;font-size:14px}td{padding:3px 0}.v{text-align:right;font-weight
 <input type="text" id="ns" placeholder="Имя сети (SSID)"><input type="password" id="np" placeholder="Пароль"><button onclick="addNet()">Добавить</button><br><small>Максимум 5 сетей. Новая сеть используется при следующем подключении.</small></div>
 <div class="c"><button class="r" onclick="if(confirm('Перезагрузить?'))post('/api/reboot',{})">Перезагрузить</button></div>
 <script>
-const ids=['fx','snow','band','scan','logo','lx','ly','tgt','um','url','vol','mute','hiss','avo','hv'];let t;
+const ids=['fx','snow','band','scan','logo','lx','ly','tgt','um','url','vol','mute','hiss','avo','hv','tp','tx','ty','ts'];let t;
 function post(u,o){return fetch(u,{method:'POST',body:new URLSearchParams(o)})}
 function val(e){return e.type=='checkbox'?(e.checked?1:0):e.value}
 function save(){clearTimeout(t);t=setTimeout(()=>{let o={};ids.forEach(i=>o[i]=val(document.getElementById(i)));post('/api/config',o)},250)}
