@@ -37,7 +37,7 @@
 #include <ESPmDNS.h>
 #include "logo.h"
 // ---- runtime settings (NVS "tv", editable at http://minitv.local) ----
-static volatile int cfgLogoX = 226, cfgLogoY = 24, cfgSnow = 3, cfgBand = 4, cfgTargetS = 7, cfgUrlMode = 1, cfgVolume = 70;
+static volatile int cfgLogoX = 226, cfgLogoY = 24, cfgSnow = 3, cfgBand = 4, cfgTargetS = 7, cfgUrlMode = 1, cfgVolume = 50;
 static volatile bool cfgScan = true, cfgLogo = true;
 static const int TEMP_PAD = 6, TEMP_S_DEF = 3;  // half of the earlier scale 5, bottom-left
 static int tempOverlayH(int sc) {
@@ -419,22 +419,33 @@ void loadCfg() {
   cfgTemp = prefs.getBool("tp", true);
   int yDef = DH - tempOverlayH(TEMP_S_DEF) - TEMP_PAD; if (yDef < 0) yDef = 0;
   cfgTempX = prefs.getInt("tx", TEMP_X_DEF); cfgTempY = prefs.getInt("ty", yDef); cfgTempS = prefs.getInt("ts", TEMP_S_DEF);
-  int tmv = prefs.getInt("tmv", 0);
-  cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); lastSsid = prefs.getString("ls", ""); cfgVolume = prefs.getInt("vol", 70); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
+  int tmv = prefs.getInt("tmv", 0); int vmv = prefs.getInt("vmv", 0);
+  cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); lastSsid = prefs.getString("ls", ""); cfgVolume = prefs.getInt("vol", 50); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
   prefs.end();
+  bool mig = false;
   // tmv<2: older firmware stored top-left + scale 5; move to bottom-left, half size, and write NVS
   if (tmv < 2) {
     cfgTempX = TEMP_X_DEF; cfgTempY = yDef; cfgTempS = TEMP_S_DEF;
-    saveCfg();
+    mig = true;
     Serial.printf("temp overlay default -> x=%d y=%d sc=%d (saved NVS)\n", cfgTempX, cfgTempY, cfgTempS);
   }
+  // vmv<1: once, half the saved amplitude (quadratic slider: vol / sqrt(2) ≈ -6 dB)
+  if (vmv < 1) {
+    int oldv = cfgVolume;
+    int nv = (int)(oldv / 1.41421356f + 0.5f);
+    if (nv < 0) nv = 0; if (nv > 100) nv = 100;
+    cfgVolume = nv;
+    mig = true;
+    Serial.printf("volume %d -> %d (half amplitude, saved NVS)\n", oldv, nv);
+  }
+  if (mig) saveCfg();
 }
 void saveCfg() {
   prefs.begin("tv", false);
   prefs.putBool("fx", fxOn); prefs.putInt("snow", cfgSnow); prefs.putInt("band", cfgBand);
   prefs.putBool("scan", cfgScan); prefs.putBool("logo", cfgLogo); prefs.putInt("lx", cfgLogoX); prefs.putInt("ly", cfgLogoY);
   prefs.putBool("tp", cfgTemp); prefs.putInt("tx", cfgTempX); prefs.putInt("ty", cfgTempY); prefs.putInt("ts", cfgTempS); prefs.putInt("tmv", 2);
-  prefs.putInt("tgt", cfgTargetS); prefs.putInt("um", cfgUrlMode); prefs.putString("url", cfgUrl); prefs.putInt("vol", cfgVolume); prefs.putBool("mute", cfgMute); prefs.putBool("hiss", cfgHiss); prefs.putInt("avo", cfgAvOff); prefs.putInt("hv", cfgHissVol);
+  prefs.putInt("tgt", cfgTargetS); prefs.putInt("um", cfgUrlMode); prefs.putString("url", cfgUrl); prefs.putInt("vol", cfgVolume); prefs.putBool("mute", cfgMute); prefs.putBool("hiss", cfgHiss); prefs.putInt("avo", cfgAvOff); prefs.putInt("hv", cfgHissVol); prefs.putInt("vmv", 1);
   prefs.end();
 }
 void rememberSsid() {
