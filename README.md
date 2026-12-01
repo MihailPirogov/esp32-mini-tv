@@ -9,6 +9,8 @@ Built for the Mari El channel **МЭТР ТВ**, works with any RTMP stream thro
 |---|---|---|
 | ![Live picture](docs/photos/cat.jpg) | ![Morning show splash](docs/photos/utro.jpg) | ![METR logo](docs/photos/logo.jpg) |
 
+🎬 **[Demo video / видео (21 s)](docs/demo.mp4)**
+
 ![System overview](docs/schematics/system-overview.png)
 
 ---
