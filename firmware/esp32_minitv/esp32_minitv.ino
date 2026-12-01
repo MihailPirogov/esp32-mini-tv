@@ -25,6 +25,7 @@
   libhelix MP3 decoder (ESP8266Audio) -> I2S -> MAX98357A: BCLK=GPIO4, LRC=GPIO5, DIN=GPIO6, run on core 0.
 */
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <TFT_eSPI.h>
 #include <TJpg_Decoder.h>
@@ -38,6 +39,7 @@
 // ---- runtime settings (NVS "tv", editable at http://minitv.local) ----
 static volatile int cfgLogoX = 226, cfgLogoY = 24, cfgSnow = 3, cfgBand = 4, cfgTargetS = 7, cfgUrlMode = 1, cfgVolume = 70;
 static volatile bool cfgScan = true, cfgLogo = true;
+static String lastSsid = "";          // last successful Wi-Fi (NVS tv/ls)
 static String cfgUrl = "";               // custom stream URL (mode 2)
 static volatile bool reconnectReq = false;
 static volatile uint32_t rebuffers = 0, drops = 0;
@@ -150,6 +152,175 @@ void drawLogo(uint16_t* fb) {
 }
 
 static volatile bool clearReq = false;
+static volatile bool tempHave = false;
+static volatile int tempDeg = 0;          // rounded air temperature, C
+
+// 5x7 glyphs, bits 4..0 = columns left->right. indices 0-9, 10='-'
+static const uint8_t FONT5x7[11][7] = {
+  {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, // 0
+  {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, // 1
+  {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, // 2
+  {0x0E,0x11,0x01,0x06,0x01,0x11,0x0E}, // 3
+  {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, // 4
+  {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, // 5
+  {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, // 6
+  {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, // 7
+  {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, // 8
+  {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, // 9
+  {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, // -
+};
+static void fbPlot(uint16_t* fb, int x, int y, uint16_t c) {
+  if ((unsigned)x < (unsigned)DW && (unsigned)y < (unsigned)DH) fb[y * DW + x] = c;
+}
+static void fbGlyph(uint16_t* fb, int x, int y, int gi, int sc, uint16_t fg, uint16_t ol) {
+  if (gi < 0 || gi > 10) return;
+  for (int pass = 0; pass < 2; pass++) {
+    uint16_t col = pass ? fg : ol;
+    for (int row = 0; row < 7; row++) {
+      uint8_t bits = FONT5x7[gi][row];
+      for (int colb = 0; colb < 5; colb++) if (bits & (0x10 >> colb)) {
+        for (int dy = 0; dy < sc; dy++) for (int dx = 0; dx < sc; dx++) {
+          int px = x + colb * sc + dx, py = y + row * sc + dy;
+          if (pass) fbPlot(fb, px, py, col);
+          else { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) fbPlot(fb, px + ox, py + oy, col); }
+        }
+      }
+    }
+  }
+}
+static void fbDegree(uint16_t* fb, int x, int y, int sc, uint16_t fg, uint16_t ol) {
+  // small superscript ring, ~3x3 at scale
+  int r = sc + 1;
+  int cx = x + r, cy = y + r;
+  for (int pass = 0; pass < 2; pass++) {
+    uint16_t col = pass ? fg : ol;
+    for (int py = cy - r - 1; py <= cy + r + 1; py++)
+      for (int px = cx - r - 1; px <= cx + r + 1; px++) {
+        int dx = px - cx, dy = py - cy, d2 = dx * dx + dy * dy;
+        int r2 = r * r, rin = (r - (sc > 2 ? 2 : 1));
+        if (d2 <= r2 + r && d2 >= rin * rin) {
+          if (pass) fbPlot(fb, px, py, col);
+          else { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) fbPlot(fb, px + ox, py + oy, col); }
+        }
+      }
+  }
+}
+void drawTemp(uint16_t* fb) {
+  if (!tempHave) return;
+  const int sc = 3, pad = 6;
+  char buf[8];
+  int v = tempDeg;
+  snprintf(buf, sizeof buf, "%d", v);
+  int n = strlen(buf);
+  int x = pad, y = pad;
+  for (int i = 0; i < n; i++) {
+    int gi = (buf[i] == '-') ? 10 : (buf[i] >= '0' && buf[i] <= '9') ? buf[i] - '0' : -1;
+    fbGlyph(fb, x, y, gi, sc, 0xFFFF, 0x0000);
+    x += 5 * sc + 2;
+  }
+  fbDegree(fb, x + 1, y, sc, 0xFFFF, 0x0000);
+}
+
+static String urlNoQuery(const String& u) {
+  int q = u.indexOf('?');
+  return q < 0 ? u : u.substring(0, q) + "?…";
+}
+static String tempRelayUrl() {
+  String u = streamUrl();
+  int q = u.indexOf('?');
+  String base = q >= 0 ? u.substring(0, q) : u;
+  String qs = q >= 0 ? u.substring(q) : "";
+  int slash = base.lastIndexOf('/');
+  if (slash > (int)strlen("http://x")) base = base.substring(0, slash + 1) + "temp";
+  else base += "/temp";
+  return base + qs;
+}
+static bool parseFloatAfter(const String& s, int i, float& out) {
+  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '>' || s[i] == ':' || s[i] == '"' || s[i] == '\t')) i++;
+  String num;
+  if (i < (int)s.length() && (s[i] == '-' || s[i] == '+')) num += s[i++];
+  bool any = false, dot = false;
+  while (i < (int)s.length()) {
+    char c = s[i];
+    if (c >= '0' && c <= '9') { num += c; any = true; i++; }
+    else if (c == '.' && !dot) { num += c; dot = true; i++; }
+    else break;
+  }
+  if (!any) return false;
+  out = num.toFloat();
+  return out >= -80 && out <= 80;
+}
+static bool parseTempJson(const String& s, float& out) {
+  int i = s.indexOf("\"t\"");
+  if (i < 0) return false;
+  i = s.indexOf(':', i);
+  if (i < 0) return false;
+  return parseFloatAfter(s, i + 1, out);
+}
+static bool parseTempWidget(const String& s, float& out) {
+  int i = s.indexOf("w-temp");
+  if (i < 0) i = s.indexOf("main-temp");
+  if (i < 0) return false;
+  i = s.indexOf('>', i);
+  if (i < 0) return false;
+  return parseFloatAfter(s, i + 1, out);
+}
+static bool httpGetBody(const String& url, String& body) {
+  HTTPClient http;
+  http.setConnectTimeout(4000);
+  http.setTimeout(8000);
+  int code = 0;
+  Serial.printf("temp GET %s ...\n", urlNoQuery(url).c_str());
+  if (url.startsWith("https://")) {
+    WiFiClientSecure cli;
+    cli.setInsecure();
+    cli.setTimeout(8);
+    cli.setHandshakeTimeout(8);
+    if (!http.begin(cli, url)) { Serial.println("temp begin failed"); return false; }
+    code = http.GET();
+    if (code == 200) body = http.getString();
+    http.end();
+  } else {
+    if (!http.begin(url)) { Serial.println("temp begin failed"); return false; }
+    code = http.GET();
+    if (code == 200) body = http.getString();
+    http.end();
+  }
+  if (code != 200) {
+    Serial.printf("temp GET %s -> %d\n", urlNoQuery(url).c_str(), code);
+    return false;
+  }
+  return true;
+}
+static bool fetchTempOnce() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  String body;
+  float t = 0;
+  String src;
+  String relay = tempRelayUrl();
+  if (httpGetBody(relay, body) && parseTempJson(body, t)) src = "relay";
+  else {
+    Serial.println("temp relay miss, try metr12 widget");
+    body = "";
+    if (!httpGetBody("https://metr12.ru/pogoda/widget.html", body) || !parseTempWidget(body, t)) {
+      Serial.println("temp fetch failed");
+      return false;
+    }
+    src = "metr12-widget";
+  }
+  int deg = (int)(t < 0 ? t - 0.5f : t + 0.5f);
+  tempDeg = deg;
+  tempHave = true;
+  Serial.printf("temp %+.1f C -> %d° (src %s)\n", t, deg, src.c_str());
+  return true;
+}
+void tempTask(void*) {
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(10 * 60 * 1000));   // never more often, even on failure (HTTPS must not hammer Wi-Fi)
+    if (WiFi.status() == WL_CONNECTED) fetchTempOnce();
+  }
+}
+
 
 // Reliable non-DMA push: copy strips of fb to internal RAM, pushImage each (blocking SPI)
 void pushFrame() {
@@ -244,7 +415,7 @@ void loadCfg() {
   fxOn = prefs.getBool("fx", true); cfgSnow = prefs.getInt("snow", 3); cfgBand = prefs.getInt("band", 4);
   cfgScan = prefs.getBool("scan", true); cfgLogo = prefs.getBool("logo", true);
   cfgLogoX = prefs.getInt("lx", 226); cfgLogoY = prefs.getInt("ly", 24); cfgTargetS = prefs.getInt("tgt", 7);
-  cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); cfgVolume = prefs.getInt("vol", 70); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
+  cfgUrlMode = prefs.getInt("um", USE_EXTERNAL ? 1 : 0); cfgUrl = prefs.getString("url", ""); lastSsid = prefs.getString("ls", ""); cfgVolume = prefs.getInt("vol", 70); cfgMute = prefs.getBool("mute", false); cfgHiss = prefs.getBool("hiss", true); cfgAvOff = prefs.getInt("avo", 0); cfgHissVol = prefs.getInt("hv", 30);
   prefs.end();
 }
 void saveCfg() {
@@ -254,6 +425,13 @@ void saveCfg() {
   prefs.putInt("tgt", cfgTargetS); prefs.putInt("um", cfgUrlMode); prefs.putString("url", cfgUrl); prefs.putInt("vol", cfgVolume); prefs.putBool("mute", cfgMute); prefs.putBool("hiss", cfgHiss); prefs.putInt("avo", cfgAvOff); prefs.putInt("hv", cfgHissVol);
   prefs.end();
 }
+void rememberSsid() {
+  String ss = WiFi.SSID();
+  if (!ss.length()) return;
+  lastSsid = ss;
+  prefs.begin("tv", false); prefs.putString("ls", lastSsid); prefs.end();
+}
+
 void delNet(const String& ss) {
   String S[MAXNET], P[MAXNET]; int n = 0;
   for (int i = 0; i < netN; i++) if (netS[i] != ss) { S[n] = netS[i]; P[n++] = netP[i]; }
@@ -262,27 +440,77 @@ void delNet(const String& ss) {
   prefs.end();
   for (int i = 0; i < n; i++) { netS[i] = S[i]; netP[i] = P[i]; } netN = n;
 }
-bool connectSaved(uint32_t budgetMs) {
+int scanNetworksRetry(int attempts = 3) {
+  int n = 0;
+  for (int a = 0; a < attempts; a++) {
+    n = WiFi.scanNetworks();
+    Serial.printf("scan try %d: %d\n", a + 1, n);
+    if (n > 0) break;
+    delay(300);
+  }
+  return n;
+}
+static int indexOfSsid(const String& s) {
+  if (!s.length()) return -1;
+  for (int i = 0; i < netN; i++) if (netS[i] == s) return i;
+  return -1;
+}
+bool tryNet(int i, uint32_t per) {
+  if (i < 0 || i >= netN) return false;
+  Serial.printf("try '%s' (%u ms)\n", netS[i].c_str(), per);
+  WiFi.begin(netS[i].c_str(), netP[i].c_str());
+  uint32_t t = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t < per) delay(200);
+  if (WiFi.status() == WL_CONNECTED) { rememberSsid(); return true; }
+  return false;
+}
+// doScan=false: only the last successful network, no scan, no disconnect of others first
+bool connectSaved(uint32_t budgetMs, bool doScan = true) {
   WiFi.mode(WIFI_STA); WiFi.setSleep(false);
   uint32_t t0 = millis();
-  int n = WiFi.scanNetworks();
+  int pref = indexOfSsid(lastSsid);
+  if (pref >= 0) {
+    uint32_t slot = budgetMs > 12000 ? 12000 : budgetMs;
+    if (tryNet(pref, slot)) return true;
+    if (!doScan) return false;
+  }
+  if (!doScan) return false;
+  WiFi.disconnect(false, false);
+  delay(50);
+  int n = scanNetworksRetry();
   Serial.printf("scan: %d networks, %d saved\n", n, netN);
-  // order: saved networks that are visible (by saved order), then the rest
   int order[MAXNET], k = 0;
-  for (int i = 0; i < netN; i++) for (int j = 0; j < n; j++) if (WiFi.SSID(j) == netS[i]) { order[k++] = i; break; }
-  if (k == 0) for (int i = 0; i < netN; i++) order[k++] = i;   // scan miss: try all anyway
+  if (pref >= 0) order[k++] = pref;
+  for (int i = 0; i < netN; i++) {
+    if (i == pref) continue;
+    bool vis = false;
+    for (int j = 0; j < n; j++) if (WiFi.SSID(j) == netS[i]) { vis = true; break; }
+    if (vis) order[k++] = i;
+  }
+  if (k == (pref >= 0 ? 1 : 0)) {
+    for (int i = 0; i < netN; i++) {
+      bool already = false;
+      for (int q = 0; q < k; q++) if (order[q] == i) already = true;
+      if (!already) order[k++] = i;
+    }
+  }
   for (int q = 0; q < k; q++) {
-    int i = order[q]; uint32_t left = budgetMs - (millis() - t0); if ((int32_t)left < 3000) left = 3000;
+    if (pref >= 0 && order[q] == pref) continue;   // already tried last SSID
+    uint32_t left = budgetMs - (millis() - t0); if ((int32_t)left < 8000) left = 8000;
     uint32_t per = left / (k - q);
-    Serial.printf("try '%s' (%u ms)\n", netS[i].c_str(), per);
-    WiFi.begin(netS[i].c_str(), netP[i].c_str());
-    uint32_t t = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t < per) delay(200);
-    if (WiFi.status() == WL_CONNECTED) return true;
-    WiFi.disconnect(); delay(100);
+    if (tryNet(order[q], per)) return true;
+    WiFi.disconnect(false, false); delay(100);
     if (millis() - t0 > budgetMs) break;
   }
   return false;
+}
+static volatile uint32_t wifiDiscMs = 0;
+void wifiEvent(WiFiEvent_t ev) {
+  if (ev == ARDUINO_EVENT_WIFI_STA_GOT_IP || ev == ARDUINO_EVENT_WIFI_STA_CONNECTED) wifiDiscMs = 0;
+  else if (ev == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+    if (!wifiDiscMs) wifiDiscMs = millis();
+    Serial.println("WiFi event: disconnected");
+  }
 }
 
 // ---------- captive portal ----------
@@ -290,15 +518,19 @@ WebServer web(80); DNSServer dns;
 String scanHtml;
 String esc(const String& s) { String o; for (char c : s) { if (c == '<') o += "&lt;"; else if (c == '&') o += "&amp;"; else if (c == '"') o += "&quot;"; else o += c; } return o; }
 void runPortal() {
-  WiFi.mode(WIFI_AP_STA);
-  int n = WiFi.scanNetworks();
+  WiFi.mode(WIFI_STA); WiFi.setSleep(false);
+  WiFi.disconnect(false, false);
+  delay(100);
+  int n = scanNetworksRetry();
   scanHtml = "";
   for (int i = 0; i < n; i++) scanHtml += "<option value=\"" + esc(WiFi.SSID(i)) + "\">" + esc(WiFi.SSID(i)) + " (" + WiFi.RSSI(i) + " dBm)</option>";
+  WiFi.mode(WIFI_AP_STA);
+  delay(100);
   WiFi.softAP(AP_SSID, AP_PASS);
   delay(200);
   IPAddress ip = WiFi.softAPIP();
   dns.start(53, "*", ip);
-  Serial.printf("AP %s / %s, IP %s, %d networks scanned\n", AP_SSID, AP_PASS, ip.toString().c_str(), n);
+  Serial.printf("AP %s, IP %s, %d networks scanned\n", AP_SSID, ip.toString().c_str(), n);
   splashBase(); clearBand(150, 90);
   drawText(T_NOWIFI1, 148); drawText(T_NOWIFI2, 168); drawText(T_NOWIFI3, 188); drawText(T_NOWIFI4, 208);
   web.on("/", []() {
@@ -406,11 +638,15 @@ void setup() {
   if (digitalRead(0) == LOW) { uint32_t t = millis(); while (digitalRead(0) == LOW && millis() - t < 2000) delay(10); force = millis() - t >= 2000; }
   loadNets();
   loadCfg();
+  WiFi.onEvent(wifiEvent);
+  WiFi.setSleep(false);
   if (force) { Serial.println("BOOT held: setup mode"); runPortal(); }
-  if (!connectSaved(15000)) { Serial.println("WiFi failed -> portal"); runPortal(); }
+  if (!connectSaved(25000)) { Serial.println("WiFi failed -> portal"); runPortal(); }
   Serial.printf("WiFi OK '%s', IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+  rememberSsid();
   splashSmall("IP " + WiFi.localIP().toString(), 178);
-  delay(800);
+  fetchTempOnce();
+  delay(400);
   splashStatus(T_LOAD);
   splashSmall(WiFi.localIP().toString() + "   minitv.local", 178);
 
@@ -432,10 +668,34 @@ void setup() {
   if (MDNS.begin("minitv")) MDNS.addService("http", "tcp", 80);
   audioBegin();
   xTaskCreatePinnedToCore(uiTask, "ui", 8192, NULL, 1, NULL, 0);      // web UI, lowest priority, core 0
+  xTaskCreatePinnedToCore(tempTask, "temp", 32768, NULL, 1, NULL, 0); // weather, 7 min, core 0
 }
 
 void netOnce() {
-  if (WiFi.status() != WL_CONNECTED) { WiFi.reconnect(); delay(2000); return; }
+  int st = WiFi.status();
+  if (st != WL_CONNECTED) {
+    bool down = (st == WL_DISCONNECTED || st == WL_NO_SSID_AVAIL || st == WL_CONNECT_FAILED || st == WL_CONNECTION_LOST);
+    uint32_t since = wifiDiscMs;
+    if (down && !since) { wifiDiscMs = since = millis(); Serial.printf("WiFi lost status=%d\n", st); }
+    if (!down) { delay(500); return; }          // transient status: do not scan
+    uint32_t lost = millis() - since;
+    if (lost < 30000) {
+      if (lost >= 5000) { Serial.println("WiFi reconnect (no scan)..."); WiFi.reconnect(); }
+      delay(2000);
+      return;
+    }
+    Serial.println("WiFi down 30s, try last network (no scan)");
+    if (connectSaved(12000, false) || connectSaved(20000, true)) {
+      Serial.printf("WiFi recovered '%s', IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+      wifiDiscMs = 0;
+      return;
+    }
+    Serial.println("WiFi recover failed, restart");
+    delay(300);
+    ESP.restart();
+    return;
+  }
+  wifiDiscMs = 0;
   HTTPClient http;
   http.setTimeout(10000);
   http.useHTTP10(true);             // no chunked transfer-encoding
@@ -627,6 +887,7 @@ void loop() {                        // core 1: paced decode + scale + logo + pu
   xQueueSend(freeQ, &idx, 0);
   if (fxOn) retroFx(fb);
   drawLogo(fb);
+  drawTemp(fb);
   uint32_t t2 = micros();
   pushFrame();
   uint32_t t3 = micros();

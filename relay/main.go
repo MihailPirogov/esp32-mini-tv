@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -204,6 +205,54 @@ func acquire(r *http.Request) func() {
 	}
 }
 
+var (
+	weatherURL   = flag.String("weather", "https://metr12.ru/pogoda/widget.html", "METR weather widget URL")
+	tempCacheFor = flag.Duration("temp-cache", 8*time.Minute, "weather cache TTL")
+	tempMu       sync.Mutex
+	tempVal      float64
+	tempAt       time.Time
+	tempOK       bool
+	tempRe       = regexp.MustCompile(`(?s)(?:w-temp|main-temp)[^>]*>\s*([+-]?\d+(?:\.\d+)?)`)
+)
+
+func lookupTemp() (float64, error) {
+	tempMu.Lock()
+	if tempOK && time.Since(tempAt) < *tempCacheFor {
+		v := tempVal
+		tempMu.Unlock()
+		return v, nil
+	}
+	tempMu.Unlock()
+	cli := &http.Client{Timeout: 8 * time.Second}
+	resp, err := cli.Get(*weatherURL)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	if err != nil {
+		return 0, err
+	}
+	if resp.StatusCode != 200 {
+		return 0, fmt.Errorf("weather HTTP %d", resp.StatusCode)
+	}
+	m := tempRe.FindSubmatch(body)
+	if m == nil {
+		return 0, fmt.Errorf("temperature not found")
+	}
+	var v float64
+	if _, err := fmt.Sscanf(string(m[1]), "%f", &v); err != nil {
+		return 0, err
+	}
+	if v < -80 || v > 80 {
+		return 0, fmt.Errorf("temperature out of range: %v", v)
+	}
+	tempMu.Lock()
+	tempVal, tempAt, tempOK = v, time.Now(), true
+	tempMu.Unlock()
+	return v, nil
+}
+
 func main() {
 	flag.Parse()
 	in := []string{"-hide_banner", "-loglevel", "error", "-rw_timeout", "10000000", "-i", *src}
@@ -297,12 +346,27 @@ func main() {
 			}
 		}
 	})
+	http.HandleFunc("/temp", func(w http.ResponseWriter, r *http.Request) {
+		if !lan(r) {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		v, err := lookupTemp()
+		if err != nil {
+			log.Printf("temp: %v", err)
+			http.Error(w, "temp unavailable", 503)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "max-age=60")
+		fmt.Fprintf(w, "{\"t\":%.1f}\n", v)
+	})
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if !lan(r) {
 			http.Error(w, "forbidden", 403)
 			return
 		}
-		fmt.Fprintf(w, "minitv relay\n/metr.mjpg clients=%d\n/metr.jpg\n/metr.mp3 clients=%d\n", video.n(), audio.n())
+		fmt.Fprintf(w, "minitv relay\n/metr.mjpg clients=%d\n/metr.jpg\n/metr.mp3 clients=%d\n/temp\n", video.n(), audio.n())
 	})
 	if *logF != "" {
 		if lf, _ := os.OpenFile(*logF, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644); lf != nil {
