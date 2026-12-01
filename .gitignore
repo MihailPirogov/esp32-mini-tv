@@ -1,0 +1,20 @@
+# secrets — never commit
+secrets.h
+**/secrets.h
+key.txt
+*.key
+.env
+# build output
+build/
+build-out/
+*.bin
+*.elf
+*.map
+*.exe
+relay/minitv-relay
+relay.log
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

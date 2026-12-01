@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="760" viewBox="0 0 2000 760">
+<defs>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity=".18"/></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2f7"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<radialGradient id="cone" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#94a3b8"/><stop offset=".55" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient>
+</defs>
+<rect width="2000" height="760" fill="url(#bg)"/>
+<text x="60" y="70" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="34" font-weight="750" fill="#0f172a" text-anchor="start" >Как это работает</text>
+<text x="60" y="104" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="450" fill="#64748b" text-anchor="start" >System overview: TV stream → relay → Wi-Fi → ESP32-S3 → display + speaker</text>
+<text x="1940" y="732" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" text-anchor="end" >github.com/MihailPirogov/esp32-mini-tv</text>
+<g filter="url(#sh)"><rect x="60" y="260" width="270" height="170" rx="22" fill="#b01e34"/></g>
+<text x="195.0" y="339.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >МЭТР ТВ</text>
+<text x="195.0" y="367.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >прямой эфир</text>
+<text x="195.0" y="388.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >RTMP / HLS</text>
+<line x1="330" y1="345.0" x2="436" y2="345.0" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+<path d="M450,345.0 l-18,-11 v22 z" fill="#334155"/>
+<text x="390.0" y="329.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" >RTMP</text>
+<g filter="url(#sh)"><rect x="450" y="260" width="360" height="170" rx="22" fill="#0f172a"/></g>
+<text x="630.0" y="339.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >Ретранслятор</text>
+<text x="630.0" y="367.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >minitv-relay (Go + ffmpeg)</text>
+<text x="630.0" y="388.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >MJPEG 280×158 · ~12 fps</text>
+<text x="630.0" y="409.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >MP3 48 kbps mono</text>
+<line x1="810" y1="345.0" x2="946" y2="345.0" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+<path d="M960,345.0 l-18,-11 v22 z" fill="#334155"/>
+<text x="885.0" y="329.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" >HTTP</text>
+<text x="885.0" y="375.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="13" font-weight="500" fill="#64748b" text-anchor="middle" >/metr.mjpg  /metr.mp3</text>
+<g filter="url(#sh)"><rect x="960" y="260" width="230" height="170" rx="22" fill="#0369a1"/></g>
+<text x="1075.0" y="339.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >Wi-Fi</text>
+<text x="1075.0" y="367.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >2.4 GHz</text>
+<text x="1075.0" y="388.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >LAN или ?key=</text>
+<line x1="1190" y1="345.0" x2="1306" y2="345.0" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+<path d="M1320,345.0 l-18,-11 v22 z" fill="#334155"/>
+<g filter="url(#sh)"><rect x="1320" y="220" width="300" height="250" rx="22" fill="#111827"/></g>
+<text x="1470.0" y="339.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >ESP32-S3-Zero</text>
+<text x="1470.0" y="367.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >PSRAM jitter-буфер</text>
+<text x="1470.0" y="388.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >JPEG → RGB565</text>
+<text x="1470.0" y="409.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >MP3 → PCM (libhelix)</text>
+<text x="1470.0" y="430.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >A/V-синхронизация</text>
+<text x="1470.0" y="451.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >веб-интерфейс minitv.local</text>
+<path d="M1620,300 C1680,300 1680,230 1730,230" fill="none" stroke="#334155" stroke-width="5"/>
+<path d="M1744,230 l-18,-11 v22 z" fill="#334155"/>
+<path d="M1620,390 C1680,390 1680,500 1730,500" fill="none" stroke="#334155" stroke-width="5"/>
+<path d="M1744,500 l-18,-11 v22 z" fill="#334155"/>
+<g filter="url(#sh)"><rect x="1745" y="160" width="200" height="140" rx="22" fill="#1d4ed8"/></g>
+<text x="1845.0" y="224.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >ST7789</text>
+<text x="1845.0" y="252.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >SPI 40 MHz</text>
+<text x="1845.0" y="273.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >280×240</text>
+<g filter="url(#sh)"><rect x="1745" y="430" width="200" height="140" rx="22" fill="#4c1d95"/></g>
+<text x="1845.0" y="494.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="750" fill="#ffffff" text-anchor="middle" >MAX98357A</text>
+<text x="1845.0" y="522.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >I2S → 3 W</text>
+<text x="1845.0" y="543.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="500" fill="#e2e8f0" text-anchor="middle" >динамик 4 Ω</text>
+<text x="1680" y="170" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" >SPI</text>
+<text x="1680" y="550" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" >I2S</text>
+<rect x="60" y="590" width="455" height="70" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="94" cy="625" r="10" fill="#b01e34"/>
+<text x="116" y="631" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start" >Задержка ~7 с, видео и звук синхронны</text>
+<rect x="535" y="590" width="455" height="70" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="569" cy="625" r="10" fill="#b01e34"/>
+<text x="591" y="631" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start" >Автосброс при рассинхроне или зависании</text>
+<rect x="1010" y="590" width="455" height="70" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="1044" cy="625" r="10" fill="#b01e34"/>
+<text x="1066" y="631" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start" >Шум «как в старом ТВ» при обрыве</text>
+<rect x="1485" y="590" width="455" height="70" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="1519" cy="625" r="10" fill="#b01e34"/>
+<text x="1541" y="631" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start" >Настройки и Wi-Fi через браузер</text>
+</svg>

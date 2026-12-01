@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1150" viewBox="0 0 2000 1150">
+<defs>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity=".18"/></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2f7"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<radialGradient id="cone" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#94a3b8"/><stop offset=".55" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient>
+</defs>
+<rect width="2000" height="1150" fill="url(#bg)"/>
+<text x="60" y="70" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="34" font-weight="750" fill="#0f172a" text-anchor="start" >ESP32 Mini TV — полная схема подключения</text>
+<text x="60" y="104" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="450" fill="#64748b" text-anchor="start" >Full wiring: MAX98357A + speaker  ·  ESP32-S3-Zero  ·  ST7789 1.69" 240×280</text>
+<text x="1940" y="1122" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" text-anchor="end" >github.com/MihailPirogov/esp32-mini-tv</text>
+<path d="M656,350 C776,350 772,684 892,684" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M656,350 C776,350 772,684 892,684" fill="none" stroke="#059669" stroke-width="6" stroke-linecap="round"/>
+<path d="M656,402 C776,402 772,632 892,632" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M656,402 C776,402 772,632 892,632" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>
+<path d="M656,454 C776,454 772,736 892,736" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M656,454 C776,454 772,736 892,736" fill="none" stroke="#4f46e5" stroke-width="6" stroke-linecap="round"/>
+<path d="M656,610 C776,610 772,372 892,372" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M656,610 C776,610 772,372 892,372" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+<path d="M656,662 C776,662 772,320 892,320" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M656,662 C776,662 772,320 892,320" fill="none" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+<path d="M276,492.0 C336,492.0 384,492.0 444,492.0" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M276,492.0 C336,492.0 384,492.0 444,492.0" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+<path d="M276,552.0 C336,552.0 384,552.0 444,552.0" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M276,552.0 C336,552.0 384,552.0 444,552.0" fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,476 C1267.2,476 1304.8,444 1474,444" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,476 C1267.2,476 1304.8,444 1474,444" fill="none" stroke="#eab308" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,528 C1267.2,528 1304.8,496 1474,496" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,528 C1267.2,528 1304.8,496 1474,496" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,580 C1267.2,580 1304.8,652 1474,652" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,580 C1267.2,580 1304.8,652 1474,652" fill="none" stroke="#ea580c" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,632 C1267.2,632 1304.8,600 1474,600" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,632 C1267.2,632 1304.8,600 1474,600" fill="none" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,684 C1267.2,684 1304.8,548 1474,548" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,684 C1267.2,684 1304.8,548 1474,548" fill="none" stroke="#9333ea" stroke-width="6" stroke-linecap="round"/>
+<path d="M1098,736 C1267.2,736 1304.8,704 1474,704" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+<path d="M1098,736 C1267.2,736 1304.8,704 1474,704" fill="none" stroke="#0891b2" stroke-width="6" stroke-linecap="round"/>
+<path d="M892,424 L828.0,424.0 Q806,424 806.0,402.0 L806.0,158.0 Q806,136 828.0,136.0 L1332.0,136.0 Q1354,136 1354.0,158.0 L1354.0,370.0 Q1354,392 1376.0,392.0 L1474,392" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M892,424 L828.0,424.0 Q806,424 806.0,402.0 L806.0,158.0 Q806,136 828.0,136.0 L1332.0,136.0 Q1354,136 1354.0,158.0 L1354.0,370.0 Q1354,392 1376.0,392.0 L1474,392" fill="none" stroke="#e11d48" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M892,372 L852.0,372.0 Q830,372 830.0,350.0 L830.0,182.0 Q830,160 852.0,160.0 L1358.0,160.0 Q1380,160 1380.0,182.0 L1380.0,318.0 Q1380,340 1402.0,340.0 L1474,340" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M892,372 L852.0,372.0 Q830,372 830.0,350.0 L830.0,182.0 Q830,160 852.0,160.0 L1358.0,160.0 Q1380,160 1380.0,182.0 L1380.0,318.0 Q1380,340 1402.0,340.0 L1474,340" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<g filter="url(#sh)"><rect x="870" y="260" width="250" height="588" rx="18" fill="#111827"/></g>
+<rect x="876" y="266" width="238" height="576" rx="14" fill="none" stroke="#334155" stroke-width="2"/>
+<rect x="961.0" y="246" width="68" height="34" rx="10" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+<rect x="973.0" y="256" width="44" height="12" rx="5" fill="#475569"/>
+<rect x="953.0" y="494.0" width="84" height="84" rx="6" fill="#1f2937" stroke="#475569" stroke-width="2"/>
+<text x="995.0" y="532.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" fill="#cbd5e1" text-anchor="middle" >ESP32-S3</text>
+<text x="995.0" y="552.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="500" fill="#94a3b8" text-anchor="middle" >FH4R2</text>
+<text x="995.0" y="818" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="750" fill="#f8fafc" text-anchor="middle" >ESP32-S3-Zero</text>
+<text x="995.0" y="836" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="500" fill="#94a3b8" text-anchor="middle" >USB-C · 4 MB flash · 2 MB PSRAM</text>
+<circle cx="892" cy="320" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="320" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="326" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >5V</text>
+<circle cx="892" cy="372" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="372" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="378" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GND</text>
+<circle cx="892" cy="424" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="424" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="430" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >3V3</text>
+<circle cx="892" cy="476" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="476" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="482" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP1</text>
+<circle cx="892" cy="528" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="528" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="534" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP2</text>
+<circle cx="892" cy="580" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="580" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="586" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP3</text>
+<circle cx="892" cy="632" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="632" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="638" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP4</text>
+<circle cx="892" cy="684" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="684" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="690" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP5</text>
+<circle cx="892" cy="736" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="892" cy="736" r="3.5" fill="#3b2f0a"/>
+<text x="912" y="742" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="start" >GP6</text>
+<circle cx="1098" cy="320" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="320" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="326" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >TX</text>
+<circle cx="1098" cy="372" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="372" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="378" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >RX</text>
+<circle cx="1098" cy="424" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="424" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="430" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP13</text>
+<circle cx="1098" cy="476" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="476" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="482" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP12</text>
+<circle cx="1098" cy="528" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="528" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="534" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP11</text>
+<circle cx="1098" cy="580" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="580" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="586" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP10</text>
+<circle cx="1098" cy="632" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="632" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="638" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP9</text>
+<circle cx="1098" cy="684" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="684" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="690" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP8</text>
+<circle cx="1098" cy="736" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1098" cy="736" r="3.5" fill="#3b2f0a"/>
+<text x="1078" y="742" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#e2e8f0" text-anchor="end" >GP7</text>
+<g filter="url(#sh)"><rect x="450" y="300" width="230" height="444" rx="16" fill="#4c1d95"/></g>
+<rect x="490" y="488.0" width="60" height="60" rx="6" fill="#1e1b4b" stroke="#6d28d9" stroke-width="2"/>
+<text x="520" y="524.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="13" font-weight="700" fill="#c4b5fd" text-anchor="middle" >MAX</text>
+<text x="520" y="722" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="17" font-weight="750" fill="#f5f3ff" text-anchor="middle" >MAX98357A</text>
+<rect x="424" y="460.0" width="40" height="124" rx="6" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+<circle cx="656" cy="350" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="350" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="356" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >LRC</text>
+<circle cx="656" cy="402" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="402" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="408" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >BCLK</text>
+<circle cx="656" cy="454" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="454" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="460" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >DIN</text>
+<circle cx="656" cy="506" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="506" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="512" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >GAIN</text>
+<circle cx="656" cy="558" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="558" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="564" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >SD</text>
+<circle cx="656" cy="610" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="610" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="616" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >GND</text>
+<circle cx="656" cy="662" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="656" cy="662" r="3.5" fill="#3b2f0a"/>
+<text x="636" y="668" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#ede9fe" text-anchor="end" >VIN</text>
+<circle cx="444" cy="492.0" r="11" fill="#d1d5db" stroke="#4b5563" stroke-width="2"/>
+<line x1="438" y1="492.0" x2="450" y2="492.0" stroke="#4b5563" stroke-width="3"/>
+<text x="476" y="499.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="800" fill="#f5f3ff" text-anchor="middle" >+</text>
+<circle cx="444" cy="552.0" r="11" fill="#d1d5db" stroke="#4b5563" stroke-width="2"/>
+<line x1="438" y1="552.0" x2="450" y2="552.0" stroke="#4b5563" stroke-width="3"/>
+<text x="476" y="559.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="22" font-weight="800" fill="#f5f3ff" text-anchor="middle" >−</text>
+<g filter="url(#sh)"><rect x="1450" y="280" width="400" height="516" rx="16" fill="#1d4ed8"/></g>
+<rect x="1560" y="320" width="260" height="436" rx="26" fill="#0f172a"/>
+<rect x="1572" y="332" width="236" height="412" rx="20" fill="url(#scr)"/>
+<text x="1690.0" y="530.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="750" fill="#e2e8f0" text-anchor="middle" >ST7789V</text>
+<text x="1690.0" y="558.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="550" fill="#94a3b8" text-anchor="middle" >1.69" · 240×280</text>
+<text x="1690.0" y="582.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="550" fill="#64748b" text-anchor="middle" >SPI IPS</text>
+<circle cx="1474" cy="340" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="340" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="346" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >GND</text>
+<circle cx="1474" cy="392" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="392" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="398" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >VCC</text>
+<circle cx="1474" cy="444" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="444" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="450" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >SCL</text>
+<circle cx="1474" cy="496" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="496" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="502" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >SDA</text>
+<circle cx="1474" cy="548" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="548" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="554" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >RES</text>
+<circle cx="1474" cy="600" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="600" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="606" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >DC</text>
+<circle cx="1474" cy="652" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="652" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="658" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >CS</text>
+<circle cx="1474" cy="704" r="9" fill="#d4a017" stroke="#8a6a0a" stroke-width="2"/>
+<circle cx="1474" cy="704" r="3.5" fill="#3b2f0a"/>
+<text x="1494" y="710" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="650" fill="#dbeafe" text-anchor="start" >BLK</text>
+<g filter="url(#sh)"><rect x="104" y="436.0" width="172" height="172" rx="18" fill="#334155"/></g>
+<circle cx="190" cy="522.0" r="78" fill="url(#cone)" stroke="#0f172a" stroke-width="3"/>
+<circle cx="190" cy="522.0" r="24.96" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+<text x="190" y="644.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="17" font-weight="750" fill="#0f172a" text-anchor="middle" >YDSB-2828</text>
+<text x="190" y="666.0" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="500" fill="#64748b" text-anchor="middle" >4 Ω · 2 W · 28×28 mm</text>
+<g filter="url(#sh)"><rect x="60" y="870" width="240" height="250" rx="16" fill="#ffffff"/></g>
+<text x="80" y="906" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="750" fill="#0f172a" text-anchor="start" >Аудио / Audio</text>
+<rect x="70" y="928" width="220" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="80" y="940" width="22" height="12" rx="6" fill="#f97316"/>
+<text x="112" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >VIN</text>
+<text x="170" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  5V</text>
+<rect x="80" y="976" width="22" height="12" rx="6" fill="#1f2937"/>
+<text x="112" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >GND</text>
+<text x="170" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GND</text>
+<rect x="70" y="1000" width="220" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="80" y="1012" width="22" height="12" rx="6" fill="#d97706"/>
+<text x="112" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >BCLK</text>
+<text x="170" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO4</text>
+<rect x="80" y="1048" width="22" height="12" rx="6" fill="#059669"/>
+<text x="112" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >LRC</text>
+<text x="170" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO5</text>
+<rect x="70" y="1072" width="220" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="80" y="1084" width="22" height="12" rx="6" fill="#4f46e5"/>
+<text x="112" y="1096" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >DIN</text>
+<text x="170" y="1096" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO6</text>
+<g filter="url(#sh)"><rect x="1150" y="870" width="230" height="214" rx="16" fill="#ffffff"/></g>
+<text x="1170" y="906" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="750" fill="#0f172a" text-anchor="start" >Дисплей / Display</text>
+<rect x="1160" y="928" width="210" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="1170" y="940" width="22" height="12" rx="6" fill="#e11d48"/>
+<text x="1202" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >VCC</text>
+<text x="1250" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  3V3</text>
+<rect x="1170" y="976" width="22" height="12" rx="6" fill="#1f2937"/>
+<text x="1202" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >GND</text>
+<text x="1250" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GND</text>
+<rect x="1160" y="1000" width="210" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="1170" y="1012" width="22" height="12" rx="6" fill="#2563eb"/>
+<text x="1202" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >SDA</text>
+<text x="1250" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO11</text>
+<rect x="1170" y="1048" width="22" height="12" rx="6" fill="#eab308"/>
+<text x="1202" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >SCL</text>
+<text x="1250" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO12</text>
+<g filter="url(#sh)"><rect x="1500" y="870" width="230" height="214" rx="16" fill="#ffffff"/></g>
+<text x="1520" y="906" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="750" fill="#0f172a" text-anchor="start" > </text>
+<rect x="1510" y="928" width="210" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="1520" y="940" width="22" height="12" rx="6" fill="#ea580c"/>
+<text x="1552" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >CS</text>
+<text x="1600" y="952" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO10</text>
+<rect x="1520" y="976" width="22" height="12" rx="6" fill="#16a34a"/>
+<text x="1552" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >DC</text>
+<text x="1600" y="988" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO9</text>
+<rect x="1510" y="1000" width="210" height="36" rx="8" fill="#f1f5f9"/>
+<rect x="1520" y="1012" width="22" height="12" rx="6" fill="#9333ea"/>
+<text x="1552" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >RES</text>
+<text x="1600" y="1024" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO8</text>
+<rect x="1520" y="1048" width="22" height="12" rx="6" fill="#0891b2"/>
+<text x="1552" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="650" fill="#0f172a" text-anchor="start" >BLK</text>
+<text x="1600" y="1060" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" fill="#334155" text-anchor="start" >→  GPIO7</text>
+<rect x="500" y="890" width="366.8" height="128" rx="14" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="520" y="922" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="550" fill="#451a03" text-anchor="start" >Питание: USB-C 5 В, блок ≥ 1 А.</text>
+<text x="520" y="948" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="550" fill="#451a03" text-anchor="start" >Усилитель — от 5V, дисплей — от 3V3.</text>
+<text x="520" y="974" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="550" fill="#451a03" text-anchor="start" >Динамик только на + / − MAX98357A.</text>
+<text x="520" y="1000" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="550" fill="#451a03" text-anchor="start" >GAIN, SD — не подключены (9 дБ, моно).</text>
+</svg>
