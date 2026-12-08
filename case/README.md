@@ -19,3 +19,7 @@ The Unlicense"*. Copied unchanged — all credit to Megazoid. Thingiverse: https
 Notes for this build: the original case is designed for a D1 mini ESP32 on a custom PCB and a 34.8×11.2 mm speaker.
 Here the ESP32-S3-Zero, MAX98357A and the 28×28 mm YDSB-2828 speaker are wired point-to-point without the PCB,
 so mounting may need a little hot glue or adjustment. Printed in dark blue + grey PLA.
+
+## Parametric case v6 / параметрический корпус v6
+`v6/` — own parametric OpenSCAD retro-TV case with fitted niches for the ESP32-S3-Zero, 1.69" ST7789 module, MAX98357A and YDSB-2828 speaker (STL, previews, README in Russian).
+`v6/` — собственный параметрический корпус (OpenSCAD) с нишами под ESP32-S3-Zero, дисплей 1,69", MAX98357A и динамик YDSB-2828: STL, превью, README.
