@@ -27,3 +27,7 @@ so mounting may need a little hot glue or adjustment. Printed in dark blue + gre
 ## Retro front v7 / ретро-перед v7
 `v7/` — the original Megazoid body unchanged + a new retro front (CRT bezel, fake knobs, speaker grille), same mating geometry, prints without supports; fit report included.
 `v7/` — оригинальный корпус Megazoid без изменений + новый ретро-перед (рамка ЭЛТ, ручки, решётка динамика), та же посадка, печать без поддержек; отчёт о посадке приложен.
+
+## Retro front v8 on our board-socket front / ретро-перед v8 на нашем переде с подложкой
+`v8/` — our front with the socket/backing for the 1.69" display board (`minitv_front_socket_knobs`), socket and slab unchanged, only the face redone in the v7 retro style; fit report included.
+`v8/` — наш перед с гнездом/подложкой под плату дисплея 1,69", подложка и плита без изменений, переделано только лицо в ретро-стиле v7; отчёт о посадке приложен.
