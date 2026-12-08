@@ -1,0 +1,21 @@
+retro front as saved in STL: manifold status Error.NoError  genus 1  volume 2540.3 mm3  extents [60.19, 36.0, 3.5]  z [0.0, 3.5]
+PASS slab outline identical at z=0.05 (sym. diff 0.000 mm2 = <=5 um edge, outline (44.00199890136719, 50.09600067138672, 104.1969985961914, 86.0999984741211))
+PASS slab outline identical at z=0.8 (sym. diff 0.000 mm2 = <=5 um edge, outline (44.00199890136719, 50.09600067138672, 104.1969985961914, 86.0999984741211))
+PASS slab outline identical at z=1.5 (sym. diff 0.188 mm2 = <=5 um edge, outline (44.00199890136719, 50.09600067138672, 104.1969985961914, 86.0999984741211))
+PASS back plane has window + pin pocket only (old had 4 holes: window, pin pocket, knob, button)
+PASS window on back plane identical (area 950.2 mm2, bounds [51.61, 53.39, 85.29, 82.4])
+PASS module pin pocket identical (z 0..1.0) 
+PASS window at z=0.05 >= original back opening (window 33.68 x 29.01 mm)
+PASS window at z=0.25 >= original back opening (window 33.68 x 29.01 mm)
+PASS window at z=0.6 >= original back opening (window 34.26 x 29.59 mm)
+PASS window at z=1.0 >= original back opening (window 35.03 x 30.37 mm)
+PASS window at z=1.55 >= original back opening (window 36.10 x 31.43 mm)
+PASS window at z=2.0 >= original back opening (window 36.58 x 31.91 mm)
+PASS window at z=2.4 >= original back opening (window 36.58 x 31.91 mm)
+PASS window at z=2.65 >= original back opening (window 36.58 x 31.91 mm)
+placement offset [-25.4, -92.898, 22.995]  interference with body.stl [mm3]: {'original front': 0.379, 'retro front': 1.181}
+  = mean edge penetration (volume / perimeter / slab 1.6): {'original front': '1.2 um', 'retro front': '3.8 um'} (original front is a zero-clearance 60.2 x 36.0 fit as well)
+PASS slab edge penetration <= 10 um (same zero-clearance fit as the original) 
+retro front in body coords: z [23.0, 26.5] (body end face at z=26.0, recess floor at z=23.0) -> proud by 0.5 mm
+steep overhang area (normal beyond 44 deg, above first 0.25 mm): 98.2 mm2 at z= [0.3, 1.0, 1.8] (z=1.0 is the 3.8 mm bridge over the module pin pocket, identical to the original)
+ALL OK
